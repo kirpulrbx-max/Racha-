@@ -1,5 +1,5 @@
 // Offline cache: network first for the page, cache first for files with hashed names.
-const CACHE = 'racha-v2';
+const CACHE = 'racha-v3';
 self.addEventListener('install', (e) => {
   // cache the page plus every file it links (hashed JS/CSS, fonts, icons)
   e.waitUntil(

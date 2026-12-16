@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BellRing, Copy, Check } from 'lucide-react';
+import { BellRing, Copy, Check, Download, Upload } from 'lucide-react';
+import { exportData, importData } from './store';
 import Sheet from './Sheet';
 import { isStandalone, pushSupported, enablePush, testNotification } from './push';
 
@@ -42,7 +43,7 @@ export default function Notify({ open, onClose, t }) {
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Recordatorios" t={t}>
+    <Sheet open={open} onClose={onClose} title="Recordatorios y respaldo" t={t}>
       <ul className="sched">
         {SCHEDULE.map(([h, m]) => (
           <li key={m}><b className="num">{h}</b><span>{m}</span></li>
@@ -76,6 +77,43 @@ export default function Notify({ open, onClose, t }) {
           <button className="btn quiet block" onClick={() => testNotification()}>Probar notificación aquí</button>
         </>
       )}
+      <Backup />
     </Sheet>
+  );
+}
+
+function Backup() {
+  const [msg, setMsg] = useState('');
+  const [paste, setPaste] = useState('');
+  const [bad, setBad] = useState(false);
+  const save = async () => {
+    try {
+      await navigator.clipboard.writeText(exportData());
+      setMsg('Respaldo copiado. Pégalo en Notas para guardarlo.');
+    } catch {
+      setPaste(exportData());
+      setMsg('Copia el código de abajo manualmente (mantén presionado → Seleccionar todo → Copiar).');
+    }
+  };
+  const restore = () => {
+    try {
+      importData(paste);
+      setBad(false);
+      setPaste('');
+      setMsg('¡Listo! Tus rachas están de vuelta.');
+    } catch {
+      setBad(true);
+    }
+  };
+  return (
+    <section className="backup">
+      <h4>Respaldo de tus datos</h4>
+      <p className="sheet-p small">Tus rachas viven solo en este iPhone. Antes de borrar la app, copia el respaldo; después pégalo aquí.</p>
+      <button className="btn quiet block" onClick={save}><Download size={18} /> Copiar respaldo</button>
+      <textarea className="code" rows={3} value={paste} placeholder="Pega aquí tu respaldo para restaurarlo" onChange={(e) => { setPaste(e.target.value); setBad(false); }} aria-label="Código de respaldo" />
+      {bad && <p className="err">Ese código no es un respaldo de Racha. Cópialo completo otra vez.</p>}
+      <button className="btn block" disabled={!paste.trim()} onClick={restore}><Upload size={18} /> Restaurar</button>
+      {msg && <p className="sheet-p small" role="status">{msg}</p>}
+    </section>
   );
 }

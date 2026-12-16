@@ -104,3 +104,16 @@ export function msOnDay(log = [], key, running) {
   if (running && dayKey(running) === key) t += Date.now() - running;
   return t;
 }
+
+// ---------- backup ----------
+// A plain text code with everything, to move data between installs.
+export function exportData() {
+  const json = JSON.stringify({ app: 'racha', v: 1, data: state });
+  return btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+}
+export function importData(code) {
+  const bytes = Uint8Array.from(atob(code.trim().replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+  if (parsed?.app !== 'racha' || typeof parsed.data !== 'object') throw new Error('not racha');
+  setState({ ...EMPTY, ...parsed.data, running: {} });
+}

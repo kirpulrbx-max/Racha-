@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
+import { Bell } from 'lucide-react';
 import { HABITS } from './habits';
 import Card from './Card';
+import Notify from './Notify';
 
 export default function App() {
   const track = useRef(null);
-  const [i, setI] = useState(() => Math.max(0, HABITS.findIndex((h) => h.id === localStorage.getItem('racha.last'))));
+  // ?h=agua (from a notification) wins over the last habit you looked at
+  const [i, setI] = useState(() => {
+    const want = new URLSearchParams(location.search).get('h') || localStorage.getItem('racha.last');
+    return Math.max(0, HABITS.findIndex((h) => h.id === want));
+  });
+  const [bell, setBell] = useState(false);
 
   // Start on the last habit you looked at
   useEffect(() => {
     const el = track.current;
     el.scrollTo({ left: i * el.clientWidth, behavior: 'instant' });
+    if (location.search) history.replaceState(null, '', location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -44,6 +52,10 @@ export default function App() {
       <p className="brand" aria-hidden="true">
         Racha <span className="num">{i + 1}/{HABITS.length}</span>
       </p>
+      <button className="bell ghost-btn" aria-label="Recordatorios" onClick={() => setBell(true)} style={{ '--soft': HABITS[i].theme.soft, '--ink': HABITS[i].theme.ink }}>
+        <Bell size={20} />
+      </button>
+      <Notify open={bell} onClose={() => setBell(false)} t={HABITS[i].theme} />
       <div className="track" ref={track} onScroll={onScroll} aria-label="Hábitos. Desliza a los lados">
         {HABITS.map((h, n) => (
           <Card key={h.id} h={h} active={Math.abs(n - i) <= 1} />

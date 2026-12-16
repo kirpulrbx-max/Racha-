@@ -28,3 +28,13 @@ npm run build
 ## Instalar en el iPhone
 
 Publica la carpeta en Vercel (detecta Vite solo), abre el link en Safari → Compartir → Agregar a pantalla de inicio.
+
+## Recordatorios (notificaciones)
+
+Funcionan en iPhone con iOS 16.4 o más nuevo, con la app agregada a la pantalla de inicio.
+
+1. Abre Racha desde su ícono → campana (arriba a la derecha) → **Activar notificaciones** → **Copiar código**.
+2. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Name `RACHA_PUSH`, pega el código, **Add secret**.
+3. Prueba: pestaña **Actions → Recordatorios → Run workflow**. Te llega una notificación.
+
+Los envía `.github/workflows/recordatorios.yml` a horas fijas de Venezuela (UTC−4): 8:00, 10:00, 13:00, 16:00, 18:00, 19:00, 21:00, 21:30 y 22:30. Para cambiar horas o mensajes edita ese archivo y `scripts/recordatorios.mjs`.

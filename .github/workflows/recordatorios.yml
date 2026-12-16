@@ -1,0 +1,40 @@
+name: Recordatorios
+
+on:
+  schedule:
+    # Hora UTC. Venezuela = UTC−4: 8:02, 10:02, 13:02, 16:02, 18:02, 19:02, 21:02, 21:32, 22:32
+    - cron: '2 12 * * *'
+    - cron: '2 14 * * *'
+    - cron: '2 17 * * *'
+    - cron: '2 20 * * *'
+    - cron: '2 22 * * *'
+    - cron: '2 23 * * *'
+    - cron: '2 1 * * *'
+    - cron: '32 1 * * *'
+    - cron: '32 2 * * *'
+  workflow_dispatch:
+    inputs:
+      body:
+        description: 'Mensaje de prueba'
+        default: 'Prueba de recordatorio: si ves esto, todo funciona.'
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock web-push@3
+      - run: node scripts/recordatorios.mjs
+        env:
+          RACHA_PUSH: ${{ secrets.RACHA_PUSH }}
+          CRON: ${{ github.event.schedule }}
+          BODY: ${{ github.event.inputs.body }}

@@ -1,11 +1,11 @@
 // Offline cache: network first for the page, cache first for files with hashed names.
-const CACHE = 'racha-v4';
+const CACHE = 'racha-v5';
 self.addEventListener('install', (e) => {
   // cache the page plus every file it links (hashed JS/CSS, fonts, icons)
   e.waitUntil(
     caches.open(CACHE).then(async (c) => {
       const html = await (await fetch('./index.html', { cache: 'reload' })).text();
-      const refs = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map((m) => m[1]);
+      const refs = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map((m) => m[1]).filter((u) => /\/(assets|fonts)\//.test(u));
       await c.addAll(['./', './index.html', ...new Set(refs)]);
     }),
   );
@@ -28,8 +28,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; })));
     return;
   }
-  // icons, manifest and everything else: network first, cache only when offline
-  e.respondWith(fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; }).catch(() => caches.match(req, { ignoreVary: true, ignoreSearch: true })));
+  // icons, manifest and anything else: not intercepted, Safari fetches them itself
 });
 
 // Reminders sent by the GitHub Action

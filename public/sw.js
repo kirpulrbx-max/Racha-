@@ -1,5 +1,5 @@
 // Offline cache: network first for the page, cache first for files with hashed names.
-const CACHE = 'racha-v3';
+const CACHE = 'racha-v4';
 self.addEventListener('install', (e) => {
   // cache the page plus every file it links (hashed JS/CSS, fonts, icons)
   e.waitUntil(
@@ -22,7 +22,14 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).then((r) => { caches.open(CACHE).then((c) => c.put('./index.html', r.clone())); return r; }).catch(() => caches.match('./index.html', { ignoreVary: true })));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreVary: true, ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; })));
+  const path = new URL(req.url).pathname;
+  // hashed bundles and fonts never change: cache first
+  if (/\/(assets|fonts)\//.test(path)) {
+    e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; })));
+    return;
+  }
+  // icons, manifest and everything else: network first, cache only when offline
+  e.respondWith(fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; }).catch(() => caches.match(req, { ignoreVary: true, ignoreSearch: true })));
 });
 
 // Reminders sent by the GitHub Action

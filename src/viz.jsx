@@ -27,11 +27,40 @@ function wavePath(y, amp, len = 60, w = 480) {
 const BOTTLE =
   'M104 34 H136 V62 Q136 74 148 88 Q164 106 164 132 V160 Q156 176 164 192 V270 Q164 286 148 286 H92 Q76 286 76 270 V192 Q84 176 76 160 V132 Q76 106 92 88 Q104 74 104 62 Z';
 
-export function Soda({ p, t }) {
-  const id = useId();
-  const top = 286 - clamp(p) * 252;
+// Bowling layout: rows behind the front bottle hold 2, 3, 4, 5 pins (14 in total)
+const PIN_ROWS = [
+  { n: 2, y: 268, s: 0.5, gap: 56 },
+  { n: 3, y: 244, s: 0.44, gap: 54 },
+  { n: 4, y: 222, s: 0.39, gap: 50 },
+  { n: 5, y: 202, s: 0.35, gap: 45 },
+];
+const PIN_SLOTS = PIN_ROWS.flatMap((r, ri) =>
+  Array.from({ length: r.n }, (_, i) => ({ x: 120 + (i - (r.n - 1) / 2) * r.gap, y: r.y, s: r.s, row: ri })),
+);
+const place = (x, y, s) => `translate(${x} ${y}) scale(${s}) translate(-120 -286)`;
+
+function FullBottle({ id, t }) {
   return (
-    <Svg label={`Botella llena al ${Math.round(p * 100)} %`}>
+    <>
+      <path d={BOTTLE} fill={`url(#${id}g)`} />
+      <path d="M78 104 Q120 96 162 104" stroke="#e9cfa4" strokeWidth="7" fill="none" opacity=".85" clipPath={`url(#${id}c)`} />
+      <path d={BOTTLE} fill="none" stroke={t.ink} strokeOpacity=".5" strokeWidth="2.5" />
+      <path d="M88 120 Q86 170 90 250" stroke={`url(#${id}h)`} strokeWidth="10" strokeLinecap="round" fill="none" opacity=".7" />
+      <rect x="100" y="16" width="40" height="20" rx="4" fill={t.accent} />
+    </>
+  );
+}
+
+export function Soda({ days, t }) {
+  const id = useId();
+  const full = Math.floor(days);
+  const p = days - full; // today's bottle
+  const shown = PIN_SLOTS.slice(0, Math.min(PIN_SLOTS.length, full));
+  const extra = full - shown.length;
+  const top = 286 - clamp(p) * 252;
+  const front = full ? place(120, 296, 0.58) : place(120, 292, 0.9);
+  return (
+    <Svg label={`${full} ${full === 1 ? 'botella llena' : 'botellas llenas'}; la de hoy va al ${Math.round(p * 100)} %`}>
       <defs>
         <clipPath id={id + 'c'}><path d={BOTTLE} /></clipPath>
         <linearGradient id={id + 'g'} x1="0" x2="1">
@@ -45,31 +74,99 @@ export function Soda({ p, t }) {
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <ellipse cx="120" cy="292" rx="62" ry="6" fill="#000" opacity=".35" />
-      <path d={BOTTLE} fill={t.ink} fillOpacity=".06" />
-      <g clipPath={`url(#${id}c)`}>
-        <g className="lift" style={{ transform: `translateY(${top}px)` }}>
-          <path className="wave slow" d={wavePath(0, 5)} fill={`url(#${id}g)`} />
-          <path className="wave" d={wavePath(2, 3, 48)} fill="#e9cfa4" opacity=".9" />
-          <path className="wave" d={wavePath(8, 3, 48)} fill={`url(#${id}g)`} />
-          {p > 0.02 &&
-            Array.from({ length: 14 }, (_, i) => (
-              <circle
-                key={i}
-                className="bubble"
-                cx={86 + rnd(i) * 68}
-                cy={282 - top}
-                r={1 + rnd(i + 9) * 2.4}
-                fill="#ffe6c0"
-                style={{ animationDelay: `${-rnd(i + 3) * 4}s`, animationDuration: `${2.6 + rnd(i + 5) * 2.4}s`, '--rise': `${-(272 - top)}px` }}
-              />
-            ))}
+      <ellipse cx="120" cy="294" rx={full ? 104 : 62} ry="7" fill="#000" opacity=".35" />
+      {/* back rows first so the front ones overlap them */}
+      {[...shown].reverse().map((pin, i) => (
+        <g key={i} transform={place(pin.x, pin.y, pin.s)} opacity={1 - pin.row * 0.1}>
+          <g className="pop" style={{ animationDelay: `${(shown.length - i) * 40}ms` }}>
+            <FullBottle id={id} t={t} />
+          </g>
         </g>
+      ))}
+      {extra > 0 && (
+        <text x="210" y="92" textAnchor="end" fill={t.ink} fontSize="16" fontWeight="700" opacity=".8">+{extra}</text>
+      )}
+      <g transform={front}>
+        <path d={BOTTLE} fill={t.bg} />
+        <path d={BOTTLE} fill={t.ink} fillOpacity=".06" />
+        <g clipPath={`url(#${id}c)`}>
+          <g className="lift" style={{ transform: `translateY(${top}px)` }}>
+            <path className="wave slow" d={wavePath(0, 5)} fill={`url(#${id}g)`} />
+            <path className="wave" d={wavePath(2, 3, 48)} fill="#e9cfa4" opacity=".9" />
+            <path className="wave" d={wavePath(8, 3, 48)} fill={`url(#${id}g)`} />
+            {p > 0.02 &&
+              Array.from({ length: 12 }, (_, i) => (
+                <circle
+                  key={i}
+                  className="bubble"
+                  cx={86 + rnd(i) * 68}
+                  cy={282 - top}
+                  r={1 + rnd(i + 9) * 2.4}
+                  fill="#ffe6c0"
+                  style={{ animationDelay: `${-rnd(i + 3) * 4}s`, animationDuration: `${2.6 + rnd(i + 5) * 2.4}s`, '--rise': `${-(272 - top)}px` }}
+                />
+              ))}
+          </g>
+        </g>
+        <path d={BOTTLE} fill="none" stroke={t.ink} strokeOpacity=".6" strokeWidth="2.5" />
+        <path d="M88 120 Q86 170 90 250" stroke={`url(#${id}h)`} strokeWidth="10" strokeLinecap="round" fill="none" opacity=".7" />
+        <rect x="100" y="16" width="40" height="20" rx="4" fill={t.accent} />
+        <path d="M100 22 H140 M100 28 H140" stroke="#000" strokeOpacity=".25" />
       </g>
-      <path d={BOTTLE} fill="none" stroke={t.ink} strokeOpacity=".55" strokeWidth="2" />
-      <path d="M88 120 Q86 170 90 250" stroke={`url(#${id}h)`} strokeWidth="10" strokeLinecap="round" fill="none" opacity=".7" />
-      <rect x="100" y="16" width="40" height="20" rx="4" fill={t.accent} />
-      <path d="M100 22 H140 M100 28 H140" stroke="#000" strokeOpacity=".25" />
+    </Svg>
+  );
+}
+
+/* ---------------- Sin dulce: a jar that saves a candy per day ---------------- */
+const JAR = 'M70 92 Q62 92 62 104 V262 Q62 286 86 286 H154 Q178 286 178 262 V104 Q178 92 170 92 Z';
+const CANDY_COLORS = ['#ff6fc2', '#ffd166', '#6fd3c1', '#8fa8ff', '#ff8a5c', '#c39bff', '#7be06a'];
+const CANDY_SLOTS = (() => {
+  const out = [];
+  for (let r = 0; r < 7; r++) {
+    const n = r % 2 ? 3 : 4;
+    for (let i = 0; i < n; i++) out.push({ x: 120 + (i - (n - 1) / 2) * 27, y: 270 - r * 23, a: (rnd(r * 7 + i) - 0.5) * 50 });
+  }
+  return out;
+})();
+function Candy({ x, y, a, c, ghost }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${a})`} opacity={ghost ? 0.3 : 1}>
+      <path d="M-11 0 L-19 -7 L-19 7 Z M11 0 L19 -7 L19 7 Z" fill={c} />
+      <ellipse rx="11" ry="9" fill={c} />
+      <path d="M-5 -6 Q0 0 -5 6 M1 -8 Q6 0 1 8" stroke="#fff" strokeOpacity=".45" strokeWidth="2" fill="none" />
+    </g>
+  );
+}
+export function Jar({ days, t }) {
+  const id = useId();
+  const full = Math.floor(days);
+  const p = days - full;
+  const n = Math.min(CANDY_SLOTS.length, full);
+  const next = CANDY_SLOTS[Math.min(CANDY_SLOTS.length - 1, n)];
+  return (
+    <Svg label={`${full} ${full === 1 ? 'caramelo' : 'caramelos'} en el frasco`}>
+      <defs><clipPath id={id + 'c'}><path d={JAR} /></clipPath></defs>
+      <ellipse cx="120" cy="292" rx="66" ry="6" fill="#000" opacity=".35" />
+      <path d={JAR} fill={t.ink} fillOpacity=".07" />
+      <g clipPath={`url(#${id}c)`}>
+        {CANDY_SLOTS.slice(0, n).map((c, i) => (
+          <g key={i} className="drop" style={{ animationDelay: `${i * 35}ms` }}>
+            <Candy {...c} c={CANDY_COLORS[i % CANDY_COLORS.length]} />
+          </g>
+        ))}
+        {full < CANDY_SLOTS.length && (
+          <g style={{ transform: `translateY(${(1 - p) * -40}px)`, transition: 'transform 900ms var(--ease-out)' }}>
+            <Candy {...next} c={CANDY_COLORS[n % CANDY_COLORS.length]} ghost />
+          </g>
+        )}
+      </g>
+      <path d={JAR} fill="none" stroke={t.ink} strokeOpacity=".55" strokeWidth="2.5" />
+      <path d="M72 116 V250" stroke="#fff" strokeOpacity=".16" strokeWidth="7" strokeLinecap="round" />
+      <rect x="66" y="66" width="108" height="26" rx="8" fill={t.accent} />
+      <rect x="74" y="58" width="92" height="12" rx="5" fill={t.accent} opacity=".7" />
+      {full > CANDY_SLOTS.length && (
+        <text x="120" y="84" textAnchor="middle" fill={t.bg} fontSize="14" fontWeight="700">+{full - CANDY_SLOTS.length}</text>
+      )}
     </Svg>
   );
 }

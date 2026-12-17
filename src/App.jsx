@@ -3,6 +3,7 @@ import { Bell } from 'lucide-react';
 import { HABITS } from './habits';
 import Card from './Card';
 import Notify from './Notify';
+import { play } from './sound';
 
 export default function App() {
   const track = useRef(null);
@@ -26,6 +27,7 @@ export default function App() {
     const n = Math.round(el.scrollLeft / el.clientWidth);
     if (n !== i && HABITS[n]) {
       setI(n);
+      play('tick');
       localStorage.setItem('racha.last', HABITS[n].id);
     }
   };
@@ -52,7 +54,7 @@ export default function App() {
       <p className="brand" aria-hidden="true">
         Racha <span className="num">{i + 1}/{HABITS.length}</span>
       </p>
-      <button className="bell ghost-btn" aria-label="Recordatorios" onClick={() => setBell(true)} style={{ '--soft': HABITS[i].theme.soft, '--ink': HABITS[i].theme.ink }}>
+      <button className="bell ghost-btn" aria-label="Ajustes y recordatorios" onClick={() => setBell(true)} style={{ '--soft': HABITS[i].theme.soft, '--ink': HABITS[i].theme.ink }}>
         <Bell size={20} />
       </button>
       <Notify open={bell} onClose={() => setBell(false)} t={HABITS[i].theme} />

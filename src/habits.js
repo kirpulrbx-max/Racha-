@@ -2,9 +2,15 @@
 export const HABITS = [
   {
     id: 'refresco', kind: 'since', viz: 'soda', n: 'Sin refresco',
-    lead: 'La botella se llena mientras no tomes refresco.',
+    lead: 'Cada día sin refresco, una botella llena se suma a la fila de bolos.',
     relapse: 'Tomé refresco',
     theme: { bg: '#2b0710', ink: '#ffe9ec', soft: '#f3a7b2', accent: '#ff5468' },
+  },
+  {
+    id: 'dulce', kind: 'since', viz: 'jar', n: 'Sin dulce',
+    lead: 'Cada día sin dulce guarda un caramelo en el frasco.',
+    relapse: 'Comí dulce',
+    theme: { bg: '#320a2c', ink: '#ffeaf7', soft: '#f0a8d6', accent: '#ff6fc2' },
   },
   {
     id: 'sano', kind: 'since', viz: 'plant', n: 'Comiendo sano',
@@ -29,22 +35,7 @@ export const HABITS = [
     theme: { bg: '#100d36', ink: '#efeaff', soft: '#b3a8ec', accent: '#c7b6ff' },
   },
   {
-    id: 'leer', kind: 'count', viz: 'books', n: 'Leer', unit: 'páginas', unit1: 'página', goal: 20, step: 5,
-    lead: 'Cada día que llegas a tu meta suma un libro a la pila.',
-    theme: { bg: '#2a0f33', ink: '#f8eaff', soft: '#cfa3e3', accent: '#d99bff' },
-  },
-  {
-    id: 'meditar', kind: 'timer', viz: 'orb', n: 'Meditar', goalMin: 10,
-    lead: 'Respira con la esfera: 4 segundos entra, 4 sale.',
-    theme: { bg: '#05302c', ink: '#e4fbf6', soft: '#8fd8c9', accent: '#6fe7d0' },
-  },
-  {
-    id: 'skincare', kind: 'routine', viz: 'sunmoon', n: 'Skincare',
-    lead: 'Mañana enciende el sol, noche enciende la luna.',
-    theme: { bg: '#3a1123', ink: '#ffecf2', soft: '#f1a9bf', accent: '#ff9dbb' },
-  },
-  {
-    id: 'caminar', kind: 'check', viz: 'steps', n: 'Caminar', q: '¿Hoy caminaste 8,000 pasos?',
+    id: 'caminar', kind: 'check', viz: 'steps', n: 'Caminar', goal: 4000, step: 500,
     lead: 'Cada día que cumples deja huellas en el camino.',
     theme: { bg: '#262106', ink: '#fbf6dc', soft: '#d8cb7f', accent: '#e9d54f' },
   },

@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { BellRing, Copy, Check, Download, Upload } from 'lucide-react';
 import { exportData, importData } from './store';
+import { soundOn, setSoundOn, play } from './sound';
 import Sheet from './Sheet';
 import { isStandalone, pushSupported, enablePush, testNotification } from './push';
 
 const SCHEDULE = [
-  ['8:00', 'Skincare de mañana'],
   ['10:00 · 13:00 · 16:00 · 19:00', 'Toma un vaso de agua'],
   ['18:00', '¿Ya entrenaste?'],
   ['21:00', 'Registra tu día'],
-  ['21:30', 'Skincare de noche'],
   ['22:30', 'Hora de dormir'],
 ];
 
@@ -43,7 +42,9 @@ export default function Notify({ open, onClose, t }) {
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Recordatorios y respaldo" t={t}>
+    <Sheet open={open} onClose={onClose} title="Ajustes" t={t}>
+      <SoundToggle />
+      <h4 className="sec">Recordatorios</h4>
       <ul className="sched">
         {SCHEDULE.map(([h, m]) => (
           <li key={m}><b className="num">{h}</b><span>{m}</span></li>
@@ -115,5 +116,23 @@ function Backup() {
       <button className="btn block" disabled={!paste.trim()} onClick={restore}><Upload size={18} /> Restaurar</button>
       {msg && <p className="sheet-p small" role="status">{msg}</p>}
     </section>
+  );
+}
+
+function SoundToggle() {
+  const [on, setOn] = useState(soundOn());
+  const flip = () => {
+    setSoundOn(!on);
+    setOn(!on);
+    if (!on) play('yes');
+  };
+  return (
+    <button className="toggle" role="switch" aria-checked={on} onClick={flip}>
+      <span>
+        <b>Sonidos</b>
+        <small>Con el iPhone en silencio no suenan.</small>
+      </span>
+      <i aria-hidden="true" />
+    </button>
   );
 }

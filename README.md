@@ -4,18 +4,16 @@ Contador de hábitos visual para iPhone. Desliza a los lados: cada hábito tiene
 
 | Hábito | Cómo cuenta | Dibujo |
 |---|---|---|
-| Sin refresco | Tiempo desde el último refresco | Botella que se llena hasta la siguiente meta (1, 3, 7, 14, 30… días) |
+| Sin refresco | Tiempo desde el último refresco | Botella que se llena cada día; las llenas se forman detrás como pinos de bolos |
+| Sin dulce | Tiempo desde el último dulce | Frasco que guarda un caramelo por día |
 | Comiendo sano | Tiempo sin comida chatarra | Planta que crece y florece |
 | Entrenando | Cronómetro + racha de días | Barra: un disco por cada 5 horas |
 | Agua | Vasos al día (meta 8) | Vaso con olas |
 | Dormir temprano | Sí/No cada mañana | Una estrella por noche |
-| Leer | Páginas al día (meta 20) | Pila de libros |
-| Meditar | Cronómetro | Esfera que respira 4 s / 4 s |
-| Skincare | Mañana y noche | Sol y luna |
-| Caminar | Sí/No 8,000 pasos | Huellas en el camino |
+| Caminar | Sí/No 4,000 pasos (ajustable) | Huellas en el camino |
 | Frutas y verduras | Porciones al día (meta 5) | Tazón de frutas |
 
-Los datos se guardan solo en el teléfono (localStorage).
+Los datos se guardan solo en el teléfono (localStorage). Tiene efectos de sonido que se apagan en Ajustes.
 
 ## Desarrollo
 
@@ -37,4 +35,4 @@ Funcionan en iPhone con iOS 16.4 o más nuevo, con la app agregada a la pantalla
 2. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Name `RACHA_PUSH`, pega el código, **Add secret**.
 3. Prueba: pestaña **Actions → Recordatorios → Run workflow**. Te llega una notificación.
 
-Los envía `.github/workflows/recordatorios.yml` a horas fijas de Venezuela (UTC−4): 8:00, 10:00, 13:00, 16:00, 18:00, 19:00, 21:00, 21:30 y 22:30. Para cambiar horas o mensajes edita ese archivo y `scripts/recordatorios.mjs`.
+Los envía `.github/workflows/recordatorios.yml` a horas fijas de Venezuela (UTC−4): 10:00, 13:00, 16:00, 18:00, 19:00, 21:00 y 22:30. Para cambiar horas o mensajes edita ese archivo y `scripts/recordatorios.mjs`.

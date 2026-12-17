@@ -3,12 +3,30 @@ import { useSyncExternalStore, useEffect, useState } from 'react';
 const KEY = 'racha.v1';
 const EMPTY = { since: {}, attempts: {}, running: {}, log: {}, counts: {}, checks: {}, goals: {} };
 
-function load() {
-  try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-  } catch {
-    return { ...EMPTY };
+// One-time changes to saved data. Each runs once and only adds; it never removes progress.
+function migrate(st) {
+  const done = st.migrations || {};
+  let out = st;
+  if (!done.dulce1) {
+    // "Sin dulce" starts with the day the owner already had
+    if (!out.since.dulce) out = { ...out, since: { ...out.since, dulce: Date.now() - 864e5 } };
+    out = { ...out, migrations: { ...done, dulce1: true } };
   }
+  return out;
+}
+
+function load() {
+  let st;
+  try {
+    st = { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+  } catch {
+    st = { ...EMPTY };
+  }
+  const m = migrate(st);
+  if (m !== st) {
+    try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* keep in memory */ }
+  }
+  return m;
 }
 
 let state = load();
@@ -115,5 +133,5 @@ export function importData(code) {
   const bytes = Uint8Array.from(atob(code.trim().replace(/\s+/g, '')), (c) => c.charCodeAt(0));
   const parsed = JSON.parse(new TextDecoder().decode(bytes));
   if (parsed?.app !== 'racha' || typeof parsed.data !== 'object') throw new Error('not racha');
-  setState({ ...EMPTY, ...parsed.data, running: {} });
+  setState(migrate({ ...EMPTY, ...parsed.data, running: {} }));
 }

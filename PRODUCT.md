@@ -29,7 +29,7 @@ Horizontal swipe between full-screen habit cards. One tap actions. Spanish (Mexi
 ## Capabilities and Constraints
 
 - Habit kinds: time-since (quit timers), stopwatch (accumulated time + day streak), daily counter with goal, daily yes/no check, morning/night routine.
-- Ten fixed habits: sin refresco, comida sana, entreno, agua, dormir temprano, leer, meditar, skincare, caminar, frutas y verduras.
+- Eight fixed habits: sin refresco, sin dulce, comida sana, entreno, agua, dormir temprano, caminar, frutas y verduras.
 - Data stays on the phone.
 
 ## Brand Commitments

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Plus, Minus, Play, Square, SlidersHorizontal, Check, X, Sun, Moon } from 'lucide-react';
 import { useStore, setState, useNow, dayKey, daysAgo, weekLetter, streak, bestStreak, split, pad, human, fmt, msOnDay } from './store';
 import { MILESTONES } from './habits';
-import { Soda, Plant, Barbell, Water, Sky, Books, Orb, SunMoon, Steps, Bowl, PLATE_HOURS } from './viz';
+import { Soda, Jar, Plant, Barbell, Water, Sky, Books, Orb, SunMoon, Steps, Bowl, PLATE_HOURS } from './viz';
+import { play } from './sound';
 import Sheet from './Sheet';
 
 const DAY = 864e5;
@@ -42,8 +43,12 @@ function Since({ h, t, active, sheet, setSheet }) {
   const best = Math.max(el, ...attempts.map((a) => a.end - a.start));
   const { d, h: hh, m, s } = split(el);
 
-  const begin = (ts = Date.now()) => setState((st) => ({ ...st, since: { ...st.since, [h.id]: ts } }));
+  const begin = (ts = Date.now()) => {
+    play('begin');
+    setState((st) => ({ ...st, since: { ...st.since, [h.id]: ts } }));
+  };
   const relapse = () => {
+    play('reset');
     setState((st) => ({
       ...st,
       attempts: { ...st.attempts, [h.id]: [...(st.attempts[h.id] || []), { start, end: Date.now() }] },
@@ -54,7 +59,7 @@ function Since({ h, t, active, sheet, setSheet }) {
 
   return (
     <>
-      <div className="viz">{h.viz === 'soda' ? <Soda p={p} t={t} /> : <Plant days={days} t={t} />}</div>
+      <div className="viz">{h.viz === 'soda' ? <Soda days={days} t={t} /> : h.viz === 'jar' ? <Jar days={days} t={t} /> : <Plant days={days} t={t} />}</div>
       {start ? (
         <div className="readout">
           <p className="big num">
@@ -133,7 +138,8 @@ function Timer({ h, t, active, sheet, setSheet }) {
   const cur = running ? split(now - running) : null;
   const breathIn = running ? Math.floor((now - running) / 4000) % 2 === 0 : true;
 
-  const toggle = () =>
+  const toggle = () => {
+    play(running ? 'stop' : 'start');
     setState((s) => {
       const r = s.running[h.id];
       if (!r) return { ...s, running: { ...s.running, [h.id]: Date.now() } };
@@ -144,6 +150,7 @@ function Timer({ h, t, active, sheet, setSheet }) {
         log: { ...s.log, [h.id]: entry.end - entry.start > 30000 ? [...(s.log[h.id] || []), entry] : s.log[h.id] || [] },
       };
     });
+  };
 
   const goal = (h.goalMin || 0) * 6e4;
   return (
@@ -215,11 +222,13 @@ function Count({ h, t, sheet, setSheet }) {
   const met = (k) => (counts[k] || 0) >= goal;
   const st = streak(met);
   const metKeys = Object.keys(counts).filter(met);
-  const add = (dv) =>
+  const add = (dv) => {
+    play(dv < 0 ? 'down' : n + dv >= goal && n < goal ? 'goal' : h.viz === 'water' ? 'water' : 'tap');
     setState((s) => {
       const c = s.counts[h.id] || {};
       return { ...s, counts: { ...s.counts, [h.id]: { ...c, [today]: Math.max(0, (c[today] || 0) + dv) } } };
     });
+  };
 
   const viz = h.viz === 'water' ? <Water p={n / goal} t={t} /> : h.viz === 'books' ? <Books stack={metKeys.length} p={n / goal} t={t} /> : <Bowl n={n} t={t} />;
   return (
@@ -257,7 +266,14 @@ function CheckDay({ h, t, sheet, setSheet }) {
   const yes = (k) => checks[k] === true;
   const st = streak(yes);
   const recent = Array.from({ length: 30 }, (_, i) => daysAgo(i)).filter(yes).length;
-  const set = (k, val) => setState((s) => ({ ...s, checks: { ...s.checks, [h.id]: { ...(s.checks[h.id] || {}), [k]: val } } }));
+  const goal = useStore((s) => s.goals[h.id]) || h.goal;
+  const q = h.goal ? `¿Hoy caminaste ${fmt(goal)} pasos?` : h.q;
+  const set = (k, val) => {
+    if (k === today && val === true) play(st + 1 >= 7 && (st + 1) % 7 === 0 ? 'goal' : 'yes');
+    else if (k === today && val === false) play('no');
+    else play('tick');
+    setState((s) => ({ ...s, checks: { ...s.checks, [h.id]: { ...(s.checks[h.id] || {}), [k]: val } } }));
+  };
   const unit = h.viz === 'sky' ? ['noche', 'noches'] : ['día', 'días'];
   const seguidas = h.viz === 'sky' ? ['noche seguida', 'noches seguidas'] : ['día seguido', 'días seguidos'];
   return (
@@ -265,7 +281,7 @@ function CheckDay({ h, t, sheet, setSheet }) {
       <div className="viz">{h.viz === 'sky' ? <Sky lit={recent} t={t} /> : <Steps days={Math.min(14, Array.from({ length: 14 }, (_, i) => daysAgo(i)).filter(yes).length)} t={t} />}</div>
       <div className="readout">
         <p className="big num">{st}<span className="unit">{st === 1 ? seguidas[0] : seguidas[1]}</span></p>
-        <p className="sub">{v === undefined ? h.q : v ? '¡Registrado! Sigue así.' : 'Registrado. Mañana es otra oportunidad.'}</p>
+        <p className="sub">{v === undefined ? q : v ? '¡Registrado! Sigue así.' : 'Registrado. Mañana es otra oportunidad.'}</p>
       </div>
       <div className="actions">
         <button className={`btn grow ${v === false ? 'on-quiet' : 'quiet'}`} aria-pressed={v === false} onClick={() => set(today, v === false ? undefined : false)}><X size={18} /> No</button>
@@ -273,6 +289,16 @@ function CheckDay({ h, t, sheet, setSheet }) {
       </div>
       <Week value={(k) => (checks[k] === true ? 1 : 0)} label={`${recent} ${recent === 1 ? unit[0] : unit[1]} en los últimos 30 días`} />
       <Sheet open={sheet === 'settings'} onClose={() => setSheet(null)} title={h.n} t={t}>
+        {h.goal && (
+          <div className="field" style={{ marginBottom: 20 }}>
+            <span>Meta de pasos al día</span>
+            <div className="stepper">
+              <button className="btn round quiet" aria-label="Bajar meta" disabled={goal <= 1000} onClick={() => { play('down'); setState((s) => ({ ...s, goals: { ...s.goals, [h.id]: Math.max(1000, goal - h.step) } })); }}><Minus size={20} /></button>
+              <b className="num">{fmt(goal)} pasos</b>
+              <button className="btn round quiet" aria-label="Subir meta" disabled={goal >= 30000} onClick={() => { play('tap'); setState((s) => ({ ...s, goals: { ...s.goals, [h.id]: Math.min(30000, goal + h.step) } })); }}><Plus size={20} /></button>
+            </div>
+          </div>
+        )}
         <p className="sheet-p">Toca un día para corregirlo.</p>
         <div className="days">
           {Array.from({ length: 7 }, (_, i) => 6 - i).map((i) => {

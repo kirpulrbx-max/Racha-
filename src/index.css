@@ -253,3 +253,21 @@ button:disabled { cursor: default; }
 .backup { margin-top: 28px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
 .backup h4 { margin: 0 0 4px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
 .backup .code { margin-top: 12px; }
+
+.sec { margin: 24px 0 12px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+.toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 0; border: 0; background: none; text-align: left; color: var(--ink);
+}
+.toggle b { display: block; font-size: 17px; font-weight: 600; }
+.toggle small { display: block; font-size: 13px; color: var(--soft); margin-top: 2px; }
+.toggle i {
+  flex: none; position: relative; width: 52px; height: 32px; border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background 200ms ease;
+}
+.toggle i::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 13px; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 240ms var(--ease-out);
+}
+.toggle[aria-checked='true'] i { background: var(--accent); }
+.toggle[aria-checked='true'] i::after { transform: translateX(20px); }
